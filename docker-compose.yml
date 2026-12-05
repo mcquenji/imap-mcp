@@ -4,12 +4,12 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-mcp}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-mcp}
+      POSTGRES_PASSWORD: ${SERVICE_PASSWORD_64_POSTGRES}
       POSTGRES_DB: ${POSTGRES_DB:-mcp}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mcp} -d ${POSTGRES_DB:-mcp}"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -23,15 +23,22 @@ services:
       args:
         NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
     restart: unless-stopped
-    env_file: .env
     depends_on:
       postgres:
         condition: service_healthy
     ports:
       - "17483:3000"
     environment:
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL}
       AUTH_URL: ${NEXT_PUBLIC_APP_URL}
-      DATABASE_URL: postgres://${POSTGRES_USER:-mcp}:${POSTGRES_PASSWORD:-mcp}@postgres:5432/${POSTGRES_DB:-mcp}
+      AUTH_ZITADEL_ISSUER: ${AUTH_ZITADEL_ISSUER}
+      AUTH_ZITADEL_ID: ${AUTH_ZITADEL_ID}
+      AUTH_ZITADEL_SECRET: ${AUTH_ZITADEL_SECRET}
+      AUTH_SECRET: ${SERVICE_REALBASE64_32_AUTH}
+      MCP_MASTER_KEY: ${SERVICE_REALBASE64_32_MCPMASTER}
+      DATABASE_URL: postgres://${POSTGRES_USER:-mcp}:${SERVICE_PASSWORD_64_POSTGRES}@postgres:5432/${POSTGRES_DB:-mcp}
+      OAUTH_ACCESS_TOKEN_TTL: ${OAUTH_ACCESS_TOKEN_TTL:-3600}
+      OAUTH_REFRESH_TOKEN_TTL: ${OAUTH_REFRESH_TOKEN_TTL:-2592000}
 
 volumes:
   pgdata:

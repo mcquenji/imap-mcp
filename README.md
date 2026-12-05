@@ -103,12 +103,15 @@ enable Development Mode on the ZITADEL application.
 | `AUTH_ZITADEL_ISSUER` | Exact issuer URL from your ZITADEL discovery document |
 | `AUTH_ZITADEL_ID` | Web application's client ID |
 | `AUTH_ZITADEL_SECRET` | Web application's client secret |
-| `AUTH_SECRET` | Generate with `openssl rand -base64 32` |
-| `MCP_MASTER_KEY` | Generate separately with `openssl rand -base64 32` and back it up |
+| `SERVICE_PASSWORD_64_POSTGRES` | Coolify-generated Postgres password |
+| `SERVICE_REALBASE64_32_AUTH` | Coolify-generated session secret |
+| `SERVICE_REALBASE64_32_MCPMASTER` | Coolify-generated encryption key. Back it up. |
 
 Store credentials in your deployment's environment settings or local `.env`.
-For a new Postgres volume in production, set `POSTGRES_PASSWORD` to a random
-hex value generated with `openssl rand -hex 32`.
+For local Compose, generate the Postgres password with `openssl rand -hex 32`
+and each Base64 secret separately with `openssl rand -base64 32`. When reusing
+an existing volume, set the Compose variables to its current database password
+and encryption key.
 
 If you are switching an existing deployment from Clerk, keep its database and
 `MCP_MASTER_KEY`. ZITADEL accounts get separate user rows keyed by issuer and
@@ -119,11 +122,10 @@ requires an explicit ownership migration.
 
 ```bash
 docker compose up --build
-# In another terminal, apply the schema on first install:
-docker compose exec app npm run db:push
 ```
 
-For a local Docker deployment, open `http://localhost:17483`.
+The app applies pending migrations before starting the HTTP server. For a local
+Docker deployment, open `http://localhost:17483`.
 
 ### 3. Add an email account
 
@@ -209,12 +211,6 @@ The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
 `NEXT_PUBLIC_APP_URL` as a build argument. Docker Compose uses that origin for
 `AUTH_URL` at runtime.
 
-### Applying the schema inside Docker
-
-```bash
-docker compose exec app npm run db:push
-```
-
 ## MCP tools
 
 ### Reading & searching
@@ -292,11 +288,12 @@ Internals: `src/lib/caldav-tz.ts` uses `Intl.DateTimeFormat` to compute the offs
 For `npm run dev`, set both `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to
 `http://localhost:3000`. Register the corresponding
 `http://localhost:3000/api/auth/callback/zitadel` callback in ZITADEL.
+Set `AUTH_SECRET` and `MCP_MASTER_KEY` directly for this mode, using a separate
+32-byte Base64 key for each. Export `DATABASE_URL` for the migration command.
 
 ```bash
 npm install
-# Start postgres however you want (docker, local, …) and export DATABASE_URL
-npm run db:push          # apply schema
+npm run db:migrate       # apply pending migrations
 npm run dev              # Next.js dev server on :3000
 npm run typecheck        # strict TypeScript
 npm run build            # production build
