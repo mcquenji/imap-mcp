@@ -1,8 +1,10 @@
 import Link from "next/link";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { auth } from "@/auth";
+import { SignOutButton } from "@/components/SignOutButton";
 import { CopyBlock } from "@/components/CopyButton";
 
-export default function HomePage() {
+export default async function HomePage() {
+  const signedIn = Boolean((await auth())?.authIdentity);
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
   const mcpUrl = `${baseUrl}/api/mcp`;
 
@@ -14,20 +16,17 @@ export default function HomePage() {
           <span>IMAP MCP</span>
         </Link>
         <div className="topnav-links">
-          <SignedIn>
+          {signedIn ? (<>
             <Link href="/accounts" className="btn btn-ghost btn-sm">
               My accounts
             </Link>
             <Link href="/connect" className="btn btn-ghost btn-sm">
               Connect to Claude
             </Link>
-            <UserButton />
-          </SignedIn>
-          <SignedOut>
-            <SignInButton mode="modal">
-              <button className="btn btn-primary btn-sm">Sign in</button>
-            </SignInButton>
-          </SignedOut>
+            <SignOutButton />
+          </>) : (<>
+            <Link href="/sign-in" className="btn btn-primary btn-sm">Sign in</Link>
+          </>)}
         </div>
       </nav>
 
@@ -38,18 +37,15 @@ export default function HomePage() {
           any other MCP-compatible client — securely, without ever sharing your passwords.
         </p>
         <div className="hero-actions">
-          <SignedIn>
+          {signedIn ? (<>
             <Link href="/accounts" className="btn btn-primary">
               Manage my accounts →
             </Link>
             <Link href="/connect" className="btn">
               Connect to Claude
             </Link>
-          </SignedIn>
-          <SignedOut>
-            <SignInButton mode="modal">
-              <button className="btn btn-primary">Get started</button>
-            </SignInButton>
+          </>) : (<>
+            <Link href="/sign-in" className="btn btn-primary">Get started</Link>
             <a
               href="https://modelcontextprotocol.io"
               target="_blank"
@@ -58,7 +54,7 @@ export default function HomePage() {
             >
               What is MCP?
             </a>
-          </SignedOut>
+          </>)}
         </div>
       </section>
 
@@ -79,7 +75,7 @@ export default function HomePage() {
           <div className="card card-hover">
             <h3 style={{ marginBottom: 6 }}>🔐 Strong authentication</h3>
             <p className="muted" style={{ fontSize: 14 }}>
-              Humans via Clerk (MFA, SSO). MCP clients via OAuth 2.1 + PKCE + DCR.
+              Humans via ZITADEL (MFA, SSO). MCP clients via OAuth 2.1 + PKCE + DCR.
               IMAP passwords encrypted at rest with AES-256-GCM.
             </p>
           </div>
@@ -104,7 +100,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <SignedIn>
+        {signedIn && (
           <div className="card">
             <div className="row row-between">
               <div>
@@ -120,7 +116,7 @@ export default function HomePage() {
               </Link>
             </div>
           </div>
-        </SignedIn>
+        )}
       </div>
     </div>
   );

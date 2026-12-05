@@ -2,13 +2,14 @@ import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mailAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { getCurrentUserRowId } from "@/lib/auth/user";
 import { encrypt } from "@/lib/crypto";
 import { sanitizeSignatureHtml } from "@/lib/smtp";
 import { accountCreateSchema } from "@/lib/validation/account";
 
 export async function GET() {
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const rows = await db
     .select({
       id: mailAccounts.id,
@@ -36,6 +37,7 @@ export async function GET() {
 
 export async function POST(req: Request) {
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const parsed = accountCreateSchema.safeParse(body);
   if (!parsed.success) {

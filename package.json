@@ -10,11 +10,10 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:push": "drizzle-kit push",
+    "db:push": "node node_modules/drizzle-kit/bin.cjs push",
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
-    "@clerk/nextjs": "^6.12.0",
     "@modelcontextprotocol/sdk": "^1.11.0",
     "@tiptap/pm": "^2.11.0",
     "@tiptap/react": "^2.11.0",
@@ -25,7 +24,8 @@
     "isomorphic-dompurify": "^2.19.0",
     "mailparser": "^3.7.2",
     "next": "^15.2.3",
-    "nodemailer": "^6.9.16",
+    "next-auth": "5.0.0-beta.32",
+    "nodemailer": "8.0.11",
     "pg": "^8.13.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -35,7 +35,7 @@
   "devDependencies": {
     "@types/mailparser": "^3.4.5",
     "@types/node": "^22.10.5",
-    "@types/nodemailer": "^6.4.17",
+    "@types/nodemailer": "8.0.2",
     "@types/pg": "^8.11.10",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",

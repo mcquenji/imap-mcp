@@ -73,8 +73,8 @@ export function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
           <li>
             <div className="step-body">
               <p>
-                Give it a name (e.g. <em>Email</em>) and confirm. Claude opens a Clerk
-                window so you can sign in to this server — approve the access.
+                Give it a name (e.g. <em>Email</em>) and confirm. Claude opens a ZITADEL
+                window so you can sign in to this server.
               </p>
             </div>
           </li>
@@ -118,7 +118,7 @@ export function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
             <div className="step-body">
               <p>
                 Restart Claude Desktop. A browser window opens automatically for the
-                first connection — sign in with Clerk and authorize.
+                first connection. Sign in with ZITADEL.
               </p>
             </div>
           </li>
@@ -146,7 +146,7 @@ export function ConnectGuide({ mcpUrl }: { mcpUrl: string }) {
               <p>
                 Launch <code>claude</code>, then type <kbd>/mcp</kbd> — you&apos;ll see
                 <strong> email-mcp</strong> in the list. The first tool call triggers
-                the OAuth flow: approve in the browser.
+                the OAuth flow. Sign in with ZITADEL in your browser.
               </p>
             </div>
           </li>

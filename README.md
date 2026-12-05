@@ -1,6 +1,6 @@
 # imap-mcp
 
-> Self-hosted remote **MCP server** that lets an AI (Claude, etc.) read, search and send email through **multiple IMAP/SMTP accounts**, and read/write the user's calendar through **CalDAV** — authenticated via **Clerk**.
+> Self-hosted remote **MCP server** that lets an AI (Claude, etc.) read, search and send email through **multiple IMAP/SMTP accounts**, and read/write the user's calendar through **CalDAV** — authenticated via **ZITADEL**.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Built with Next.js](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
@@ -17,7 +17,7 @@ MCP clients (Claude Desktop, Claude.ai, …) can talk to remote servers, but non
 
 `imap-mcp` is a tiny, self-hosted Next.js app that:
 
-- authenticates **humans** with Clerk (you get a real sign-in UI, MFA, SSO, whatever Clerk supports),
+- authenticates **humans** with ZITADEL over OpenID Connect,
 - authenticates **MCP clients** with OAuth 2.1 (PKCE + Dynamic Client Registration),
 - stores an **arbitrary number of IMAP/SMTP and CalDAV accounts** per user, encrypted at rest (AES-256-GCM),
 - exposes those accounts to any MCP client through a clean set of tools — emails *and* calendar.
@@ -26,7 +26,7 @@ One container, one domain, your server, your keys.
 
 ## Features
 
-- 🔐 **Clerk** for user auth — you manage users, not us
+- 🔐 **ZITADEL** for user auth — you manage users, not us
 - 🔑 **OAuth 2.1** (Authorization Code + PKCE) with **Dynamic Client Registration** (RFC 7591)
 - 📬 Unlimited IMAP/SMTP accounts per user, each with its own **HTML signature** (Tiptap editor, DOMPurify-sanitized)
 - 🗓️ Unlimited **CalDAV calendar accounts** per user — list/read/create/update/delete events and find free slots, fully timezone-aware (TZID + DST-correct recurrences)
@@ -47,7 +47,7 @@ One container, one domain, your server, your keys.
 │ (Claude, …)     │   Bearer-auth'd JSON-RPC   │  /api/mcp   ← tools      │
 └─────────────────┘                            │                          │
                                                │   Next.js 15 (App Router)│
-┌─────────────────┐   Clerk session            │   /accounts  ← web UI    │
+┌─────────────────┐   ZITADEL-backed session            │   /accounts  ← web UI    │
 │     Browser     │ ─────────────────────────▶ │                          │
 └─────────────────┘                            └──────────────┬───────────┘
                                                               │ Drizzle
@@ -62,7 +62,7 @@ The Next.js app is simultaneously:
 - the **OAuth Resource Server** (validates Bearer tokens at `/api/mcp`),
 - the **web UI** for users to manage their accounts.
 
-Human auth at the `/authorize` endpoint is delegated to the active Clerk session.
+The MCP authorization endpoint uses the browser session established through ZITADEL.
 
 ## Stack
 
@@ -70,7 +70,7 @@ Human auth at the `/authorize` endpoint is delegated to the active Clerk session
 | -------------- | ------------------------------------------------------- |
 | Framework      | Next.js 15 (App Router), React 19                       |
 | Language       | TypeScript (strict)                                     |
-| Human auth     | [`@clerk/nextjs`](https://clerk.com)                    |
+| Human auth     | [Auth.js](https://authjs.dev/getting-started/providers/zitadel) and ZITADEL|
 | Database       | PostgreSQL 16                                           |
 | ORM            | [`drizzle-orm`](https://orm.drizzle.team)               |
 | IMAP client    | [`imapflow`](https://github.com/postalsys/imapflow)     |
@@ -92,30 +92,42 @@ cd imap-mcp
 cp .env.example .env
 ```
 
-Fill in `.env`:
+In ZITADEL, create a **Web** application with **Basic** client authentication.
+Register `<public-origin>/api/auth/callback/zitadel` as its redirect URI. For local
+Docker development use `http://localhost:17483/api/auth/callback/zitadel` and
+enable Development Mode on the ZITADEL application.
 
-```bash
-# Generate a fresh 32-byte master key
-openssl rand -base64 32
-```
+| Environment variable | Value |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Public app origin, such as `https://mcp.example.com` |
+| `AUTH_ZITADEL_ISSUER` | Exact issuer URL from your ZITADEL discovery document |
+| `AUTH_ZITADEL_ID` | Web application's client ID |
+| `AUTH_ZITADEL_SECRET` | Web application's client secret |
+| `AUTH_SECRET` | Generate with `openssl rand -base64 32` |
+| `MCP_MASTER_KEY` | Generate separately with `openssl rand -base64 32` and back it up |
 
-Paste it as `MCP_MASTER_KEY`. Add your Clerk keys (`pk_test_…` / `sk_test_…`) and set `NEXT_PUBLIC_APP_URL` to the public URL of your deployment (e.g. `https://mcp.example.com` or `http://localhost:3000` for local).
+Store credentials in your deployment's environment settings or local `.env`.
+For a new Postgres volume in production, set `POSTGRES_PASSWORD` to a random
+hex value generated with `openssl rand -hex 32`.
 
-⚠️ **Losing `MCP_MASTER_KEY` means losing every stored IMAP/SMTP password.** Back it up.
+If you are switching an existing deployment from Clerk, keep its database and
+`MCP_MASTER_KEY`. ZITADEL accounts get separate user rows keyed by issuer and
+subject. Linking a ZITADEL account to existing mailbox or calendar records
+requires an explicit ownership migration.
 
 ### 2. Run with Docker
 
 ```bash
 docker compose up --build
 # In another terminal, apply the schema on first install:
-docker compose exec app npx drizzle-kit push
+docker compose exec app npm run db:push
 ```
 
-App is now available at `http://localhost:3000`.
+For a local Docker deployment, open `http://localhost:17483`.
 
 ### 3. Add an email account
 
-1. Open the app, sign up with Clerk.
+1. Open the app and sign in with ZITADEL.
 2. Go to **`/accounts/new`**.
 3. Pick a **provider preset** (Gmail, Outlook, iCloud, Yahoo, Fastmail, OVH) to auto-fill hosts, ports and SSL flags — or fill them by hand.
 4. Gmail / Google Workspace: use an **app password** (`https://myaccount.google.com/apppasswords`).
@@ -138,7 +150,7 @@ and copy-to-clipboard snippets for the three major Claude surfaces:
 
 1. Open **Settings → Connectors → Add custom connector**.
 2. Paste `https://<your-domain>/api/mcp`.
-3. Sign in with Clerk in the popup, approve.
+3. Sign in with ZITADEL in the popup.
 
 #### Claude Desktop
 
@@ -172,7 +184,7 @@ The client will:
 
 1. `GET /.well-known/oauth-protected-resource` — discover the auth server,
 2. `POST /api/oauth/register` — auto-register itself,
-3. open `/api/oauth/authorize` in a browser — you sign in with Clerk and approve,
+3. open `/api/oauth/authorize` in a browser — you sign in with ZITADEL,
 4. `POST /api/oauth/token` — exchange the code for an access token,
 5. call `/api/mcp` with `Authorization: Bearer …`.
 
@@ -191,21 +203,17 @@ hint when the test fails. Use one of:
 | 587  | ❌ off           | STARTTLS upgrade     |
 | 25   | ❌ off           | Plain (discouraged)  |
 
-### First Docker build fails on `DATABASE_URL is not set`
+### Build and runtime configuration
 
-The builder needs a placeholder at build-time; this repo's `Dockerfile` already sets a
-dummy `DATABASE_URL` and `MCP_MASTER_KEY` for the build stage, and receives
-`NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `NEXT_PUBLIC_APP_URL` as build args from
-`docker-compose.yml`. Make sure your `.env` defines them before `docker compose up --build`.
+The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
+`NEXT_PUBLIC_APP_URL` as a build argument. Docker Compose uses that origin for
+`AUTH_URL` at runtime.
 
 ### Applying the schema inside Docker
 
 ```bash
-docker compose exec app node node_modules/drizzle-kit/bin.cjs push
+docker compose exec app npm run db:push
 ```
-
-(The `drizzle-kit push` command needs `esbuild` at runtime to load the TS config. If
-missing, install it in the container: `docker compose exec app npm i esbuild --no-save`.)
 
 ## MCP tools
 
@@ -281,6 +289,10 @@ Internals: `src/lib/caldav-tz.ts` uses `Intl.DateTimeFormat` to compute the offs
 
 ## Local development
 
+For `npm run dev`, set both `AUTH_URL` and `NEXT_PUBLIC_APP_URL` to
+`http://localhost:3000`. Register the corresponding
+`http://localhost:3000/api/auth/callback/zitadel` callback in ZITADEL.
+
 ```bash
 npm install
 # Start postgres however you want (docker, local, …) and export DATABASE_URL
@@ -291,6 +303,9 @@ npm run build            # production build
 ```
 
 ## Data model
+
+The `users.clerk_user_id` column retains its original name for compatibility
+with existing databases. New rows store the ZITADEL identity in that column.
 
 ```
 users(id, clerk_user_id UNIQUE)

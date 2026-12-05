@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { calendarAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { getCurrentUserRowId } from "@/lib/auth/user";
 import { encrypt } from "@/lib/crypto";
 import { calendarAccountUpdateSchema } from "@/lib/validation/calendarAccount";
 
@@ -12,6 +12,7 @@ export async function GET(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const [row] = await db
     .select()
     .from(calendarAccounts)
@@ -29,6 +30,7 @@ export async function PATCH(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const parsed = calendarAccountUpdateSchema.safeParse(body);
   if (!parsed.success) {
@@ -75,6 +77,7 @@ export async function DELETE(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const res = await db
     .delete(calendarAccounts)
     .where(and(eq(calendarAccounts.id, id), eq(calendarAccounts.userId, userId)))

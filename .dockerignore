@@ -2,8 +2,7 @@ node_modules
 .next
 .git
 .env
-.env.local
-.env.*.local
+.env.*
 *.log
 Dockerfile
 docker-compose.yml

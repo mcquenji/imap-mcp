@@ -2,13 +2,13 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { calendarAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { requireCurrentUserRowId } from "@/lib/auth/user";
 import { CalendarAccountsList } from "@/components/CalendarAccountsList";
 
 export const dynamic = "force-dynamic";
 
 export default async function CalendarsPage() {
-  const userId = await getCurrentUserRowId();
+  const userId = await requireCurrentUserRowId();
   const accounts = await db
     .select({
       id: calendarAccounts.id,

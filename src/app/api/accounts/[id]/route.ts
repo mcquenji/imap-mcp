@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mailAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { getCurrentUserRowId } from "@/lib/auth/user";
 import { encrypt } from "@/lib/crypto";
 import { sanitizeSignatureHtml } from "@/lib/smtp";
 import { accountUpdateSchema } from "@/lib/validation/account";
@@ -13,6 +13,7 @@ export async function GET(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const [row] = await db
     .select()
     .from(mailAccounts)
@@ -31,6 +32,7 @@ export async function PATCH(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const body = await req.json();
   const parsed = accountUpdateSchema.safeParse(body);
   if (!parsed.success) {
@@ -86,6 +88,7 @@ export async function DELETE(
 ) {
   const { id } = await ctx.params;
   const userId = await getCurrentUserRowId();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const res = await db
     .delete(mailAccounts)
     .where(and(eq(mailAccounts.id, id), eq(mailAccounts.userId, userId)))

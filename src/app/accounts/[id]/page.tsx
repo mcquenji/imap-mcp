@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { mailAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { requireCurrentUserRowId } from "@/lib/auth/user";
 import { AccountForm } from "@/components/AccountForm";
 
 export const dynamic = "force-dynamic";
@@ -14,7 +14,7 @@ export default async function EditAccountPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const userId = await getCurrentUserRowId();
+  const userId = await requireCurrentUserRowId();
   const [acc] = await db
     .select()
     .from(mailAccounts)

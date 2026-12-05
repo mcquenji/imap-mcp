@@ -2,13 +2,13 @@ import Link from "next/link";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { mailAccounts } from "@/lib/db/schema";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
+import { requireCurrentUserRowId } from "@/lib/auth/user";
 import { AccountsList } from "@/components/AccountsList";
 
 export const dynamic = "force-dynamic";
 
 export default async function AccountsPage() {
-  const userId = await getCurrentUserRowId();
+  const userId = await requireCurrentUserRowId();
   const accounts = await db
     .select({
       id: mailAccounts.id,

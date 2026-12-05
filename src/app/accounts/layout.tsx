@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { UserButton } from "@clerk/nextjs";
+import { SignOutButton } from "@/components/SignOutButton";
+import { requireBrowserSession } from "@/lib/auth/user";
 
-export default function AccountsLayout({ children }: { children: React.ReactNode }) {
+export default async function AccountsLayout({ children }: { children: React.ReactNode }) {
+  await requireBrowserSession("/accounts");
   return (
     <div className="container">
       <nav className="topnav">
@@ -19,7 +21,7 @@ export default function AccountsLayout({ children }: { children: React.ReactNode
           <Link href="/connect" className="btn btn-ghost btn-sm">
             Connect to Claude
           </Link>
-          <UserButton />
+          <SignOutButton />
         </div>
       </nav>
       {children}

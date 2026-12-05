@@ -15,10 +15,11 @@ export const users = pgTable(
   "users",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    clerkUserId: text("clerk_user_id").notNull(),
+    // Keep the existing column so deployments can reuse their database.
+    authIdentity: text("clerk_user_id").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (t) => [uniqueIndex("users_clerk_user_id_idx").on(t.clerkUserId)],
+  (t) => [uniqueIndex("users_clerk_user_id_idx").on(t.authIdentity)],
 );
 
 export const mailAccounts = pgTable(

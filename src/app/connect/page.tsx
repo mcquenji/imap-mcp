@@ -21,7 +21,7 @@ export default function ConnectPage() {
           <h2 style={{ marginBottom: 6 }}>Connect to Claude</h2>
           <p className="muted">
             Set up Claude to read and send email through this MCP server. Authentication
-            uses OAuth 2.1 (Clerk) — no IMAP password is ever shared with Claude.
+            uses OAuth 2.1 with ZITADEL sign-in — no IMAP password is ever shared with Claude.
           </p>
         </div>
 

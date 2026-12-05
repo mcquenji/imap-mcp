@@ -1,11 +1,16 @@
 import { NextResponse } from "next/server";
-import { getCurrentUserRowId } from "@/lib/auth/clerk";
-import { createAuthCode, loadClient } from "@/lib/auth/oauth";
+import { getCurrentUserRowId } from "@/lib/auth/user";
+import { signInPath } from "@/lib/auth/browser";
+import { appBaseUrl, createAuthCode, loadClient } from "@/lib/auth/oauth";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
+  const userId = await getCurrentUserRowId();
+  if (!userId) {
+    return NextResponse.redirect(new URL(signInPath(url.pathname + url.search), appBaseUrl()));
+  }
   const clientId = url.searchParams.get("client_id");
   const redirectUri = url.searchParams.get("redirect_uri");
   const responseType = url.searchParams.get("response_type");
@@ -37,7 +42,6 @@ export async function GET(req: Request) {
     );
   }
 
-  const userId = await getCurrentUserRowId();
   const code = await createAuthCode({
     clientId,
     userId,
