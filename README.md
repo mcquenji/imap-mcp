@@ -205,6 +205,12 @@ hint when the test fails. Use one of:
 | 587  | ❌ off           | STARTTLS upgrade     |
 | 25   | ❌ off           | Plain (discouraged)  |
 
+### Microsoft 365 test fails with `Login is disabled` or `535 5.7.139`
+
+Exchange Online does not accept passwords for IMAP, so the Outlook / Microsoft 365
+preset cannot connect. See [Microsoft 365 accounts](docs/microsoft-365.md) for the
+cause, how to check your organization's policy, and alternatives.
+
 ### Build and runtime configuration
 
 The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
@@ -332,7 +338,7 @@ oauth_tokens(id, access_token_hash UNIQUE, refresh_token_hash,
 
 ## Out of scope (v1)
 
-- XOAUTH2 for Gmail / Outlook IMAP (password/app-password only for now)
+- XOAUTH2 for Gmail / Outlook IMAP (password/app-password only for now). Microsoft 365 often also needs administrator approval; see [Microsoft 365 accounts](docs/microsoft-365.md)
 - **OAuth 2.0 for Google Calendar (CalDAV)** — Google deprecated basic auth; v1 only supports CalDAV providers that accept app passwords (iCloud, Fastmail, Nextcloud, OVH, Baïkal, …)
 - Inline `VTIMEZONE` block generation — events are emitted with `TZID=<iana>` only; strict servers requiring `VTIMEZONE` are unsupported
 - IMAP IDLE / push notifications
