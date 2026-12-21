@@ -33,6 +33,7 @@ One container, one domain, your server, your keys.
 - 🔒 Credentials encrypted with **AES-256-GCM**; OAuth tokens stored as **SHA-256** hashes only
 - 🧰 **27 MCP tools**: 19 email tools (list/read/search/send/reply/flag/move/folder ops) + 8 calendar tools (`list_calendar_accounts`, `list_calendars`, `list_events`, `get_event`, `create_event`, `update_event`, `delete_event`, `find_free_slots`)
 - 🧪 **Test connection from the list** (IMAP `NOOP` + SMTP `VERIFY`, CalDAV principal-discovery) with per-account status badges and actionable error hints
+- 📨 **Quick Gmail setup** — add one or several Gmail accounts with just an email address and app password
 - ⚡ **Provider presets** on account creation: Gmail, Outlook / Microsoft 365, iCloud, Yahoo, Fastmail, OVH for email — iCloud, Fastmail, Nextcloud, OVH, Baïkal/generic for calendars
 - ⚠️ **Live port/SSL consistency warnings** — catches the `wrong version number` trap before it happens
 - 🎯 **`/connect` guide** with tabbed, copy-to-clipboard setup instructions for **Claude.ai** (web), **Claude Desktop** and **Claude Code**
@@ -131,8 +132,8 @@ Docker deployment, open `http://localhost:17483`.
 
 1. Open the app and sign in with ZITADEL.
 2. Go to **`/accounts/new`**.
-3. Pick a **provider preset** (Gmail, Outlook, iCloud, Yahoo, Fastmail, OVH) to auto-fill hosts, ports and SSL flags — or fill them by hand.
-4. Gmail / Google Workspace: use an **app password** (`https://myaccount.google.com/apppasswords`).
+3. **Gmail / Google Workspace:** create an [app password](https://myaccount.google.com/apppasswords) for each account (requires 2-Step Verification), then enter the email address and app password in the Gmail card. To add several at once, paste one `email app-password` pair per line. IMAP and SMTP are checked before an account is saved, so you can skip the remaining steps.
+4. **Other providers:** pick a **provider preset** (Gmail, Outlook, iCloud, Yahoo, Fastmail, OVH) to auto-fill hosts, ports and SSL flags — or fill them by hand.
 5. Optionally paste/edit an HTML signature.
 6. Save, then click **Test** on the account card. Both IMAP and SMTP must come back green.
 

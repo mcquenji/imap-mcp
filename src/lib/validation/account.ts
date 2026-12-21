@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeAppPassword } from "@/lib/gmail";
 import { writingStyleSchema } from "@/lib/writing-style";
 
 export const accountCreateSchema = z.object({
@@ -23,6 +24,21 @@ export const accountCreateSchema = z.object({
 export const accountUpdateSchema = accountCreateSchema.partial().extend({
   imapPassword: z.string().min(1).optional(),
   smtpPassword: z.string().min(1).optional(),
+});
+
+export const gmailAccountSchema = z.object({
+  email: z.string().trim().max(80).email("Enter a valid email address."),
+  appPassword: z
+    .string()
+    .transform(normalizeAppPassword)
+    .pipe(
+      z
+        .string()
+        .regex(
+          /^[a-z]{16}$/i,
+          "App passwords are 16 letters. Your normal Google password won't work here.",
+        ),
+    ),
 });
 
 export type AccountCreateInput = z.infer<typeof accountCreateSchema>;

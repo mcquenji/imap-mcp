@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { SignatureEditor } from "./SignatureEditor";
 import { WritingStyleEditor } from "./WritingStyleEditor";
+import { GMAIL_SERVERS } from "@/lib/gmail";
 import type { WritingStyle } from "@/lib/writing-style";
 
 export interface AccountFormValues {
@@ -60,12 +61,7 @@ const PRESETS: Preset[] = [
   {
     id: "gmail",
     name: "Gmail / Workspace",
-    imapHost: "imap.gmail.com",
-    imapPort: 993,
-    imapSecure: true,
-    smtpHost: "smtp.gmail.com",
-    smtpPort: 465,
-    smtpSecure: true,
+    ...GMAIL_SERVERS,
     hint: "Use an app password: myaccount.google.com/apppasswords",
   },
   {
