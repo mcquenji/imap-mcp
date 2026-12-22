@@ -552,6 +552,23 @@ function parseDateInput(iso: string, allDay: boolean, tz?: string): ParsedTime {
   return { time: ICAL.Time.fromJSDate(d, /* useUTC */ true), tzid: null };
 }
 
+// Replace every VALARM on the VEVENT. The alarm text is the event's current
+// summary, so set the summary before calling this.
+function replaceAlarms(vevent: ICAL.Component, reminders: ReminderIn[]): void {
+  vevent.removeAllSubcomponents("valarm");
+  const summary = vevent.getFirstPropertyValue("summary");
+  for (const rem of reminders) {
+    const valarm = new ICAL.Component("valarm");
+    valarm.addPropertyWithValue("action", rem.action ?? "DISPLAY");
+    // DESCRIPTION is mandatory on DISPLAY alarms, but SUMMARY is optional on events.
+    valarm.addPropertyWithValue("description", summary || "Reminder");
+    const trigger = new ICAL.Property("trigger");
+    trigger.setValue(ICAL.Duration.fromSeconds(-rem.minutesBefore * 60));
+    valarm.addProperty(trigger);
+    vevent.addSubcomponent(valarm);
+  }
+}
+
 function buildVEvent(input: CreateEventInput, uid: string): ICAL.Component {
   const vevent = new ICAL.Component("vevent");
   vevent.addPropertyWithValue("uid", uid);
@@ -597,15 +614,7 @@ function buildVEvent(input: CreateEventInput, uid: string): ICAL.Component {
     p.setParameter("partstat", "NEEDS-ACTION");
     vevent.addProperty(p);
   }
-  for (const rem of input.reminders ?? []) {
-    const valarm = new ICAL.Component("valarm");
-    valarm.addPropertyWithValue("action", rem.action ?? "DISPLAY");
-    valarm.addPropertyWithValue("description", input.summary);
-    const trigger = new ICAL.Property("trigger");
-    trigger.setValue(ICAL.Duration.fromSeconds(-rem.minutesBefore * 60));
-    valarm.addProperty(trigger);
-    vevent.addSubcomponent(valarm);
-  }
+  if (input.reminders) replaceAlarms(vevent, input.reminders);
   return vevent;
 }
 
@@ -662,6 +671,8 @@ export interface UpdateEventPatch {
   tz?: string | null;
   attendees?: AttendeeIn[];
   rrule?: string | null;
+  // undefined keeps the existing alarms; null or [] removes them all.
+  reminders?: ReminderIn[] | null;
   status?: "TENTATIVE" | "CONFIRMED" | "CANCELLED";
 }
 
@@ -777,6 +788,9 @@ function applyPatch(vevent: ICAL.Component, patch: UpdateEventPatch): void {
       const recur = ICAL.Recur.fromString(patch.rrule);
       vevent.addPropertyWithValue("rrule", recur);
     }
+  }
+  if (patch.reminders !== undefined) {
+    replaceAlarms(vevent, patch.reminders ?? []);
   }
   if (patch.status !== undefined) {
     vevent.updatePropertyWithValue("status", patch.status);
