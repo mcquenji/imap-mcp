@@ -11,6 +11,7 @@ import {
   isEmptyStyle,
   type WritingStyle,
 } from "@/lib/writing-style";
+import { isCalendarExposed } from "@/lib/caldav";
 
 export interface McpContext {
   userId: string;
@@ -68,13 +69,21 @@ export async function listUserCalendarAccounts(userId: string) {
       caldavUrl: calendarAccounts.caldavUrl,
       username: calendarAccounts.username,
       defaultCalendarUrl: calendarAccounts.defaultCalendarUrl,
+      exposedCalendarUrls: calendarAccounts.exposedCalendarUrls,
       color: calendarAccounts.color,
       isDefault: calendarAccounts.isDefault,
     })
     .from(calendarAccounts)
     .where(eq(calendarAccounts.userId, userId))
     .orderBy(calendarAccounts.createdAt);
-  return rows;
+
+  return rows.map(({ exposedCalendarUrls, ...r }) => ({
+    ...r,
+    defaultCalendarUrl:
+      r.defaultCalendarUrl && isCalendarExposed({ exposedCalendarUrls }, r.defaultCalendarUrl)
+        ? r.defaultCalendarUrl
+        : null,
+  }));
 }
 
 export async function loadCalendarAccount(

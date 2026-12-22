@@ -27,7 +27,7 @@ import {
 
 export type CalendarAccountLike = Pick<
   CalendarAccount,
-  "caldavUrl" | "username" | "passwordEnc"
+  "caldavUrl" | "username" | "passwordEnc" | "exposedCalendarUrls"
 >;
 
 function buildClient(acc: CalendarAccountLike): DAVClient {
@@ -88,7 +88,9 @@ function calendarSummary(c: DAVCalendar): CalendarSummary {
   };
 }
 
-export async function listCalendars(
+// Every calendar on the server, also those hidden from MCP clients. Only for
+// the web UI, where the owner chooses what to expose.
+export async function discoverCalendars(
   acc: CalendarAccountLike,
 ): Promise<CalendarSummary[]> {
   return withDav(acc, async (client) => {
@@ -97,10 +99,57 @@ export async function listCalendars(
   });
 }
 
+export async function listCalendars(
+  acc: CalendarAccountLike,
+): Promise<CalendarSummary[]> {
+  const cals = await discoverCalendars(acc);
+  return cals.filter((c) => isCalendarExposed(acc, c.url));
+}
+
+export function isCalendarExposed(
+  acc: Pick<CalendarAccountLike, "exposedCalendarUrls">,
+  calendarUrl: string,
+): boolean {
+  if (!acc.exposedCalendarUrls) return true;
+  const wanted = normalizeUrl(calendarUrl);
+  return acc.exposedCalendarUrls.some((u) => normalizeUrl(u) === wanted);
+}
+
+// Event URLs come from the client, so a hidden calendar's event could be passed
+// together with an exposed calendar_url, or alone to delete_event.
+function assertEventExposed(acc: CalendarAccountLike, eventUrl: string): void {
+  if (!acc.exposedCalendarUrls) return;
+  if (acc.exposedCalendarUrls.some((u) => isDirectChild(u, eventUrl))) return;
+  throw new Error(
+    `Event is not in an exposed calendar: ${eventUrl}. Use the url returned by list_events.`,
+  );
+}
+
+function isDirectChild(calendarUrl: string, eventUrl: string): boolean {
+  try {
+    // URL resolves "..", and decoding makes "@" equal to "%40".
+    const calendar = new URL(calendarUrl);
+    const event = new URL(eventUrl);
+    if (event.origin !== calendar.origin) return false;
+    const parent = `${normalizeUrl(decodeURIComponent(calendar.pathname))}/`;
+    const path = decodeURIComponent(event.pathname);
+    if (!path.startsWith(parent)) return false;
+    const name = path.slice(parent.length);
+    // A decoded "/" would let "..%2F" reach another calendar.
+    return name !== "" && !/[/\\]/.test(name);
+  } catch {
+    return false;
+  }
+}
+
 async function findCalendar(
+  acc: CalendarAccountLike,
   client: DAVClient,
   calendarUrl: string,
 ): Promise<DAVCalendar> {
+  if (!isCalendarExposed(acc, calendarUrl)) {
+    throw new Error(`Calendar is not exposed: ${calendarUrl}. Use a url from list_calendars.`);
+  }
   const cals = await client.fetchCalendars();
   const match = cals.find((c) => normalizeUrl(c.url) === normalizeUrl(calendarUrl));
   if (!match) throw new Error(`Calendar not found: ${calendarUrl}`);
@@ -419,7 +468,7 @@ export async function listEvents(
   opts: ListEventsOptions,
 ): Promise<ListEventsResult> {
   return withDav(acc, async (client) => {
-    const calendar = await findCalendar(client, opts.calendarUrl);
+    const calendar = await findCalendar(acc, client, opts.calendarUrl);
     const objects = await client.fetchCalendarObjects({
       calendar,
       timeRange: {
@@ -453,8 +502,9 @@ export async function getEvent(
   calendarUrl: string,
   eventUrl: string,
 ): Promise<GetEventResult | null> {
+  assertEventExposed(acc, eventUrl);
   return withDav(acc, async (client) => {
-    const calendar = await findCalendar(client, calendarUrl);
+    const calendar = await findCalendar(acc, client, calendarUrl);
     const objects = await client.fetchCalendarObjects({
       calendar,
       objectUrls: [eventUrl],
@@ -641,7 +691,7 @@ export async function createEvent(
   const vevent = buildVEvent(input, uid);
   const iCalString = wrapInVCalendar(vevent);
   return withDav(acc, async (client) => {
-    const calendar = await findCalendar(client, calendarUrl);
+    const calendar = await findCalendar(acc, client, calendarUrl);
     const res = await client.createCalendarObject({
       calendar,
       filename: `${uid}.ics`,
@@ -815,8 +865,9 @@ export async function updateEvent(
   etag: string,
   patch: UpdateEventPatch,
 ): Promise<UpdateEventResult> {
+  assertEventExposed(acc, eventUrl);
   return withDav(acc, async (client) => {
-    const calendar = await findCalendar(client, calendarUrl);
+    const calendar = await findCalendar(acc, client, calendarUrl);
     const objects = await client.fetchCalendarObjects({
       calendar,
       objectUrls: [eventUrl],
@@ -850,6 +901,7 @@ export async function deleteEvent(
   eventUrl: string,
   etag?: string,
 ): Promise<{ ok: true }> {
+  assertEventExposed(acc, eventUrl);
   return withDav(acc, async (client) => {
     const res = await client.deleteCalendarObject({
       calendarObject: { url: eventUrl, etag: etag ?? "", data: "" },

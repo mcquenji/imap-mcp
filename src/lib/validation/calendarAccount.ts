@@ -6,6 +6,7 @@ export const calendarAccountCreateSchema = z.object({
   username: z.string().min(1),
   password: z.string().min(1),
   defaultCalendarUrl: z.string().url().optional().nullable(),
+  exposedCalendarUrls: z.array(z.string().url()).min(1).max(500).optional().nullable(),
   color: z
     .string()
     .regex(/^#[0-9a-fA-F]{6}$/)

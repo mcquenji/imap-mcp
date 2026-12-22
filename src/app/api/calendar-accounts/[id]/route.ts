@@ -60,6 +60,9 @@ export async function PATCH(
   if (input.defaultCalendarUrl !== undefined) {
     patch.defaultCalendarUrl = input.defaultCalendarUrl ?? null;
   }
+  if (input.exposedCalendarUrls !== undefined) {
+    patch.exposedCalendarUrls = input.exposedCalendarUrls;
+  }
   if (input.color !== undefined) patch.color = input.color ?? null;
   if (input.isDefault !== undefined) patch.isDefault = input.isDefault;
 

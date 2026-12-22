@@ -9,6 +9,7 @@ type Account = {
   caldavUrl: string;
   username: string;
   isDefault: boolean;
+  exposedCalendarUrls: string[] | null;
 };
 
 type TestResult = {
@@ -89,6 +90,11 @@ export function CalendarAccountsList({ accounts }: { accounts: Account[] }) {
                 <div className="row" style={{ gap: 8 }}>
                   <strong>{a.label}</strong>
                   {a.isDefault && <span className="badge badge-soft">default</span>}
+                  <span className="badge badge-muted">
+                    {a.exposedCalendarUrls
+                      ? `${a.exposedCalendarUrls.length} exposed`
+                      : "all calendars exposed"}
+                  </span>
                   <StatusBadge t={t} />
                 </div>
                 <div className="muted" style={{ marginTop: 4, fontSize: 14 }}>

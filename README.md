@@ -29,7 +29,7 @@ One container, one domain, your server, your keys.
 - 🔐 **ZITADEL** for user auth — you manage users, not us
 - 🔑 **OAuth 2.1** (Authorization Code + PKCE) with **Dynamic Client Registration** (RFC 7591)
 - 📬 Unlimited IMAP/SMTP accounts per user, each with its own **HTML signature** (Tiptap editor, DOMPurify-sanitized)
-- 🗓️ Unlimited **CalDAV calendar accounts** per user — list/read/create/update/delete events and find free slots, fully timezone-aware (TZID + DST-correct recurrences)
+- 🗓️ Unlimited **CalDAV calendar accounts** per user — list/read/create/update/delete events and find free slots, fully timezone-aware (TZID + DST-correct recurrences). Choose per account which calendars MCP clients can use
 - 🔒 Credentials encrypted with **AES-256-GCM**; OAuth tokens stored as **SHA-256** hashes only
 - 🧰 **27 MCP tools**: 19 email tools (list/read/search/send/reply/flag/move/folder ops) + 8 calendar tools (`list_calendar_accounts`, `list_calendars`, `list_events`, `get_event`, `create_event`, `update_event`, `delete_event`, `find_free_slots`)
 - 🧪 **Test connection from the list** (IMAP `NOOP` + SMTP `VERIFY`, CalDAV principal-discovery) with per-account status badges and actionable error hints
@@ -143,6 +143,7 @@ Docker deployment, open `http://localhost:17483`.
 2. Pick a preset (iCloud, Fastmail, Nextcloud, OVH, Baïkal/generic) to fill the CalDAV base URL — `tsdav` auto-discovers the principal and home calendars from there.
 3. Use a provider **app password** (Apple, Fastmail, Nextcloud all expose one). Google Calendar **is not supported in v1** because Google requires OAuth 2.0 for CalDAV — see *Out of scope* below.
 4. Save, then click **Test connection**: the badge shows the number of calendars discovered.
+5. All calendars are exposed to MCP clients by default. To limit this, open the account with **Edit** and turn off **Expose all calendars** — see [Exposed calendars](#exposed-calendars).
 
 ### 4. Connect your MCP client
 
@@ -265,7 +266,7 @@ The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
 | Tool                     | Purpose                                                                 |
 | ------------------------ | ----------------------------------------------------------------------- |
 | `list_calendar_accounts` | List the user's CalDAV accounts (independent of email accounts)         |
-| `list_calendars`         | Discover the calendar collections of an account (returns `url` for each)|
+| `list_calendars`         | List the [exposed](#exposed-calendars) calendar collections of an account (returns `url` for each) |
 | `list_events`            | Events in a window. Returns `etag` for optimistic concurrency, `tz`, `startLocal`/`endLocal` and the raw `RRULE`. Pass `expand_recurring=true` to also receive expanded `occurrences[]`. |
 | `get_event`              | Fetch a single event (parsed + raw iCal)                                |
 | `create_event`           | Create an event. Optional `tz` (IANA name) anchors it to a real timezone — recurrences then survive DST correctly. Optional `reminders` set alerts. |
@@ -274,6 +275,12 @@ The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
 | `find_free_slots`        | Find free intervals across one or more calendars, with optional working-hours filter (DST-correct in the working-hours tz). |
 
 The authenticated user's ID is always injected from the OAuth token — tools never accept it as an argument, so a client cannot impersonate another user.
+
+### Exposed calendars
+
+Each calendar account exposes either all of its calendars, including ones added later (default), or only the ones selected on its **Edit** page. Hidden calendars are left out of `list_calendars`, and every other calendar tool refuses them and their events, even when the client already knows the URL.
+
+The selection is stored by calendar URL. If you point the account at another server or user, select the calendars again; until then none are exposed.
 
 ### Timezones (calendar)
 
@@ -331,7 +338,8 @@ mail_accounts(id, user_id, label, email,
               signature_html, writing_style, is_default)
 calendar_accounts(id, user_id, label,
                   caldav_url, username, password_enc,
-                  default_calendar_url, color, is_default)
+                  default_calendar_url, exposed_calendar_urls,
+                  color, is_default)
 oauth_clients(id, client_secret_hash, redirect_uris[], token_endpoint_auth_method)
 oauth_auth_codes(code, client_id, user_id, redirect_uri,
                  code_challenge, code_challenge_method, expires_at, consumed_at)
