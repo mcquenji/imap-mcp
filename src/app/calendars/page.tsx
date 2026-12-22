@@ -16,6 +16,7 @@ export default async function CalendarsPage() {
       caldavUrl: calendarAccounts.caldavUrl,
       username: calendarAccounts.username,
       isDefault: calendarAccounts.isDefault,
+      exposedCalendarUrls: calendarAccounts.exposedCalendarUrls,
     })
     .from(calendarAccounts)
     .where(eq(calendarAccounts.userId, userId))
@@ -27,7 +28,8 @@ export default async function CalendarsPage() {
         <div>
           <h2 style={{ marginBottom: 4 }}>My calendar accounts</h2>
           <p className="muted" style={{ fontSize: 14 }}>
-            CalDAV accounts configured here are exposed to Claude through MCP.
+            CalDAV accounts configured here are exposed to Claude through MCP. Edit an account to
+            choose which of its calendars are included.
           </p>
         </div>
         <Link href="/calendars/new" className="btn btn-primary">

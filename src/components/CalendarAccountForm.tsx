@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { CalendarExposurePicker } from "@/components/CalendarExposurePicker";
 
 export interface CalendarAccountFormValues {
   label: string;
@@ -9,6 +10,7 @@ export interface CalendarAccountFormValues {
   username: string;
   password: string;
   defaultCalendarUrl: string;
+  exposedCalendarUrls: string[] | null;
   color: string;
   isDefault: boolean;
 }
@@ -19,6 +21,7 @@ const empty: CalendarAccountFormValues = {
   username: "",
   password: "",
   defaultCalendarUrl: "",
+  exposedCalendarUrls: null,
   color: "",
   isDefault: false,
 };
@@ -100,6 +103,10 @@ export function CalendarAccountForm({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (values.exposedCalendarUrls?.length === 0) {
+      setError("Select at least one calendar, or expose all of them.");
+      return;
+    }
     setSubmitting(true);
     setError(null);
     try {
@@ -113,6 +120,7 @@ export function CalendarAccountForm({
         caldavUrl: values.caldavUrl,
         username: values.username,
         defaultCalendarUrl: values.defaultCalendarUrl || null,
+        exposedCalendarUrls: values.exposedCalendarUrls,
         color: values.color || null,
         isDefault: values.isDefault,
       };
@@ -259,6 +267,19 @@ export function CalendarAccountForm({
           />
         </div>
       </div>
+
+      {mode === "edit" && accountId ? (
+        <CalendarExposurePicker
+          accountId={accountId}
+          value={values.exposedCalendarUrls}
+          onChange={(v) => update("exposedCalendarUrls", v)}
+        />
+      ) : (
+        <p className="muted" style={{ fontSize: 13, marginBottom: 16 }}>
+          All calendars of the account are exposed at first. Edit the account after creating it to
+          choose specific ones.
+        </p>
+      )}
 
       <div className="card" style={{ marginBottom: 16 }}>
         <h3 style={{ marginBottom: 16 }}>Optional</h3>

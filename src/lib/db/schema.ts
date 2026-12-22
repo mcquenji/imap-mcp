@@ -114,6 +114,8 @@ export const calendarAccounts = pgTable(
     username: text("username").notNull(),
     passwordEnc: text("password_enc").notNull(),
     defaultCalendarUrl: text("default_calendar_url"),
+    // Calendars MCP clients may use. null exposes all of them, also future ones.
+    exposedCalendarUrls: text("exposed_calendar_urls").array(),
     color: text("color"),
     isDefault: boolean("is_default").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

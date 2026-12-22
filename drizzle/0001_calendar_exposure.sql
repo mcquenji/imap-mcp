@@ -1,0 +1,1 @@
+ALTER TABLE "calendar_accounts" ADD COLUMN "exposed_calendar_urls" text[];

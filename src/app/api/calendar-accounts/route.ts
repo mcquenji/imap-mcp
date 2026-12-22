@@ -16,6 +16,7 @@ export async function GET() {
       caldavUrl: calendarAccounts.caldavUrl,
       username: calendarAccounts.username,
       defaultCalendarUrl: calendarAccounts.defaultCalendarUrl,
+      exposedCalendarUrls: calendarAccounts.exposedCalendarUrls,
       color: calendarAccounts.color,
       isDefault: calendarAccounts.isDefault,
       createdAt: calendarAccounts.createdAt,
@@ -60,6 +61,7 @@ export async function POST(req: Request) {
       username: input.username,
       passwordEnc: encrypt(input.password),
       defaultCalendarUrl: input.defaultCalendarUrl ?? null,
+      exposedCalendarUrls: input.exposedCalendarUrls ?? null,
       color: input.color ?? null,
       isDefault: input.isDefault ?? false,
     })

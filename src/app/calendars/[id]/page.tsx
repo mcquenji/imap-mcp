@@ -39,6 +39,7 @@ export default async function EditCalendarAccountPage({
           username: acc.username,
           password: "",
           defaultCalendarUrl: acc.defaultCalendarUrl ?? "",
+          exposedCalendarUrls: acc.exposedCalendarUrls,
           color: acc.color ?? "",
           isDefault: acc.isDefault,
         }}
