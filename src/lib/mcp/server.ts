@@ -902,8 +902,20 @@ export function buildMcpServer(ctx: McpContext): McpServer {
   });
 
   const reminderInputSchema = z.object({
-    minutes_before: z.number().int().min(0).max(40320),
+    minutes_before: z
+      .number()
+      .int()
+      .min(0)
+      .max(40320)
+      .describe(
+        "Minutes before the event starts. All-day events start at 00:00, so 900 means 09:00 the day before.",
+      ),
     action: z.enum(["DISPLAY", "EMAIL", "AUDIO"]).optional(),
+  });
+
+  const toReminder = (r: z.infer<typeof reminderInputSchema>) => ({
+    minutesBefore: r.minutes_before,
+    action: r.action,
   });
 
   server.registerTool(
@@ -961,10 +973,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
           attendees: args.attendees,
           organizerEmail: args.organizer_email,
           rrule: args.rrule,
-          reminders: args.reminders?.map((r) => ({
-            minutesBefore: r.minutes_before,
-            action: r.action,
-          })),
+          reminders: args.reminders?.map(toReminder),
           status: args.status,
         });
         return jsonResult(result);
@@ -979,7 +988,7 @@ export function buildMcpServer(ctx: McpContext): McpServer {
     {
       title: "Update a calendar event",
       description:
-        "Patch an existing event. The `etag` is REQUIRED — get it from list_events or get_event. A stale etag returns a 412 error; in that case re-fetch the event and retry. Only the fields you pass are modified; pass null to description/location/rrule to clear them. `tz` follows the same semantics as create_event — pass an IANA name to anchor the event to a timezone, pass null to switch to UTC, or omit to keep the existing TZID. Omitting `start`/`end` while changing `tz` re-anchors the existing wall-clock to the new zone.",
+        "Patch an existing event. The `etag` is REQUIRED — get it from list_events or get_event. A stale etag returns a 412 error; in that case re-fetch the event and retry. Only the fields you pass are modified; pass null to description/location/rrule to clear them. `tz` follows the same semantics as create_event — pass an IANA name to anchor the event to a timezone, pass null to switch to UTC, or omit to keep the existing TZID. Omitting `start`/`end` while changing `tz` re-anchors the existing wall-clock to the new zone. `reminders` (alerts): omit to leave existing alarms unchanged; pass a list to REPLACE all of them; pass [] or null to remove them all. To add, change or remove a single alarm, first read the current VALARMs from the raw iCal of get_event, then pass the full list you want to end up with. Alarms that `reminders` cannot express (after the start, at an absolute time, location-based) are lost on replace. RECURRING EVENTS: every field you pass, including `reminders`, is applied to the series master. Occurrences that were individually changed (separate VEVENTs with a RECURRENCE-ID in the raw iCal) are not touched and keep their own values and alarms, and you cannot choose one of them as the target. Only when the calendar object has no master (e.g. an invitation to single occurrences) is its first VEVENT patched instead.",
       inputSchema: {
         account_id: z.string().uuid(),
         calendar_url: z.string().url(),
@@ -994,6 +1003,13 @@ export function buildMcpServer(ctx: McpContext): McpServer {
         tz: z.string().nullable().optional(),
         attendees: z.array(attendeeInputSchema).optional(),
         rrule: z.string().nullable().optional(),
+        reminders: z
+          .array(reminderInputSchema)
+          .nullable()
+          .optional()
+          .describe(
+            "Omit to keep existing alarms. A list replaces all of them. [] or null removes all.",
+          ),
         status: z.enum(["TENTATIVE", "CONFIRMED", "CANCELLED"]).optional(),
       },
     },
@@ -1010,6 +1026,8 @@ export function buildMcpServer(ctx: McpContext): McpServer {
           tz: args.tz,
           attendees: args.attendees,
           rrule: args.rrule,
+          // Keep null distinct from undefined: null clears, undefined keeps.
+          reminders: args.reminders === null ? null : args.reminders?.map(toReminder),
           status: args.status,
         });
         return jsonResult(result);

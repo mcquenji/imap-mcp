@@ -268,8 +268,8 @@ The Dockerfile sets a placeholder `DATABASE_URL` for the build and receives
 | `list_calendars`         | Discover the calendar collections of an account (returns `url` for each)|
 | `list_events`            | Events in a window. Returns `etag` for optimistic concurrency, `tz`, `startLocal`/`endLocal` and the raw `RRULE`. Pass `expand_recurring=true` to also receive expanded `occurrences[]`. |
 | `get_event`              | Fetch a single event (parsed + raw iCal)                                |
-| `create_event`           | Create an event. Optional `tz` (IANA name) anchors it to a real timezone — recurrences then survive DST correctly. |
-| `update_event`           | Patch an event. Requires the `etag` from list/get; a stale etag returns 412. `tz=null` re-anchors to UTC. |
+| `create_event`           | Create an event. Optional `tz` (IANA name) anchors it to a real timezone — recurrences then survive DST correctly. Optional `reminders` set alerts. |
+| `update_event`           | Patch an event. Requires the `etag` from list/get; a stale etag returns 412. `tz=null` re-anchors to UTC. `reminders` replaces or clears the alerts, see [Reminders](#reminders-calendar). On a recurring event it changes the series, not individually changed occurrences. |
 | `delete_event`           | Delete an event by URL. Pass `etag` for safe optimistic deletion.       |
 | `find_free_slots`        | Find free intervals across one or more calendars, with optional working-hours filter (DST-correct in the working-hours tz). |
 
@@ -289,6 +289,18 @@ When creating or updating an event you can:
 - **Pass `tz` (IANA name)** → the event is stored with `DTSTART;TZID=<iana>:<local-time>`. `start`/`end` may be either a *floating* local time (`"2026-05-01T10:00:00"`, interpreted in `tz`) or a zoned/UTC ISO (`"…Z"` or `"…+02:00"`, converted to `tz` local time before storage). This is what you want for recurring events ("every Tuesday at 10:00 Paris time"): each occurrence is reconverted from local to UTC independently, so DST transitions stay correct.
 
 Internals: `src/lib/caldav-tz.ts` uses `Intl.DateTimeFormat` to compute the offset of any IANA zone at any UTC instant — no `tzdata` bundle, no ical.js `TimezoneService` registration. The CalDAV write path emits `TZID=<iana>` without an inline `VTIMEZONE` block; iCloud, Fastmail, Nextcloud and Baïkal accept this. Strict servers that require `VTIMEZONE` will reject those events — fall back to omitting `tz` (UTC mode) until a follow-up adds VTIMEZONE generation.
+
+### Reminders (calendar)
+
+`create_event` and `update_event` accept `reminders`, a list of `{ minutes_before, action? }`. `minutes_before` is 0 to 40320 (28 days) and counts back from the start of the event. All-day events start at 00:00, so `900` alerts at 09:00 the day before. `action` is `DISPLAY` (default), `EMAIL` or `AUDIO`.
+
+On `update_event`:
+
+- **Omit `reminders`** → existing alarms stay as they are.
+- **Pass a list** → it replaces all existing alarms. To add or change one alarm, read the current ones from the raw iCal of `get_event` and pass the full list. Alarms that `reminders` cannot express (after the start, at an absolute time, location-based) are lost.
+- **Pass `[]` or `null`** → all alarms are removed.
+
+For recurring events, `update_event` patches the series master. Occurrences that were changed individually are stored as separate `VEVENT`s with a `RECURRENCE-ID` and keep their own alarms, and you cannot choose one of them as the target. Only when the calendar object has no master (e.g. an invitation to single occurrences) is its first `VEVENT` patched instead.
 
 ## Local development
 
