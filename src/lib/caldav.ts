@@ -246,6 +246,12 @@ function timeToLocalIso(
   );
 }
 
+// ical.js moves a parsed VALUE parameter into the property type, so
+// getParameter("value") is always undefined on events read from a server.
+function isDateOnly(prop: ICAL.Property | null): boolean {
+  return prop?.type === "date";
+}
+
 function readTzid(prop: ICAL.Property | null | undefined): string | null {
   if (!prop) return null;
   const tz = prop.getParameter("tzid") as string | undefined;
@@ -317,8 +323,7 @@ function normalizeFromObject(
   const startProp = vevent.getFirstProperty("dtstart");
   const endProp = vevent.getFirstProperty("dtend");
   const allDay = startProp
-    ? (startProp.getParameter("value") as string | undefined)?.toUpperCase() === "DATE" ||
-      event.startDate?.isDate === true
+    ? isDateOnly(startProp) || event.startDate?.isDate === true
     : false;
   const tzid = readTzid(startProp);
   const rruleProp = vevent.getFirstProperty("rrule");
@@ -631,10 +636,8 @@ function buildVEvent(input: CreateEventInput, uid: string): ICAL.Component {
   const dtend = parseDateInput(input.end, allDay, input.tz);
   const dtstartProp = new ICAL.Property("dtstart");
   const dtendProp = new ICAL.Property("dtend");
-  if (allDay) {
-    dtstartProp.setParameter("value", "DATE");
-    dtendProp.setParameter("value", "DATE");
-  }
+  // No explicit VALUE parameter: ical.js derives VALUE=DATE from the time itself,
+  // and setting it here would emit it twice, which iCloud rejects with a 403.
   if (dtstart.tzid) dtstartProp.setParameter("tzid", dtstart.tzid);
   if (dtend.tzid) dtendProp.setParameter("tzid", dtend.tzid);
   dtstartProp.setValue(dtstart.time);
@@ -749,7 +752,7 @@ function applyPatch(vevent: ICAL.Component, patch: UpdateEventPatch): void {
     const currentAllDay =
       patch.allDay !== undefined
         ? patch.allDay
-        : (currentStart?.getParameter("value") as string | undefined)?.toUpperCase() === "DATE";
+        : isDateOnly(currentStart);
     // Resolve effective tz: explicit patch wins, else preserve existing TZID,
     // unless the patch sets tz=null which means "switch to UTC".
     const existingTzid = readTzid(currentStart);
@@ -811,7 +814,6 @@ function applyPatch(vevent: ICAL.Component, patch: UpdateEventPatch): void {
       if (!parsed) return;
       vevent.removeAllProperties(name);
       const p = new ICAL.Property(name);
-      if (currentAllDay) p.setParameter("value", "DATE");
       if (parsed.tzid) p.setParameter("tzid", parsed.tzid);
       p.setValue(parsed.time);
       vevent.addProperty(p);
